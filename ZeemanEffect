@@ -1,0 +1,347 @@
+import React, { useState, useEffect } from 'react';
+import { Play, Pause, RotateCcw, Info } from 'lucide-react';
+
+const ZeemanSimulator = () => {
+  const [magneticField, setMagneticField] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [selectedAtom, setSelectedAtom] = useState('sodium');
+  const [showInfo, setShowInfo] = useState(true);
+  const [animationProgress, setAnimationProgress] = useState(0);
+
+  const atoms = {
+    sodium: { name: 'Sodium (Na) D-line', color: '#FFAA00', gFactor: 1.0, baseWavelength: 589.3 },
+    hydrogen: { name: 'Hydrogen Hα', color: '#FF4444', gFactor: 1.0, baseWavelength: 656.3 },
+    cadmium: { name: 'Cadmium (Cd)', color: '#4488FF', gFactor: 1.33, baseWavelength: 643.8 }
+  };
+
+  useEffect(() => {
+    let interval;
+    if (isPlaying && animationProgress < 100) {
+      interval = setInterval(() => {
+        setAnimationProgress(prev => Math.min(prev + 2, 100));
+      }, 30);
+    }
+    return () => clearInterval(interval);
+  }, [isPlaying, animationProgress]);
+
+  const handlePlay = () => {
+    if (animationProgress >= 100) {
+      setAnimationProgress(0);
+    }
+    setIsPlaying(true);
+  };
+
+  const handlePause = () => {
+    setIsPlaying(false);
+  };
+
+  const handleReset = () => {
+    setIsPlaying(false);
+    setAnimationProgress(0);
+    setMagneticField(0);
+  };
+
+  const calculateSplitting = () => {
+    const bohrMagneton = 9.274e-24; // J/T
+    const atom = atoms[selectedAtom];
+    const splitting = magneticField * atom.gFactor * (animationProgress / 100);
+    return splitting * 20; // Scale for visualization
+  };
+
+  const splitting = calculateSplitting();
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white p-8">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+            Zeeman Effect Simulator
+          </h1>
+          <p className="text-gray-300">Interactive Study of Magnetic Field Effects on Atomic Spectra</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Visualization */}
+          <div className="lg:col-span-2 bg-slate-800 rounded-xl p-6 shadow-2xl border border-slate-700">
+            <h2 className="text-xl font-semibold mb-4">Spectral Line Splitting</h2>
+            
+            {/* Spectrum Display */}
+            <div className="relative h-96 bg-slate-900 rounded-lg overflow-hidden border border-slate-600">
+              {/* Reference wavelength scale */}
+              <div className="absolute top-4 left-0 right-0 flex justify-between px-8 text-xs text-gray-400">
+                <span>{(atoms[selectedAtom].baseWavelength - 2).toFixed(1)} nm</span>
+                <span className="font-bold text-white">{atoms[selectedAtom].baseWavelength} nm</span>
+                <span>{(atoms[selectedAtom].baseWavelength + 2).toFixed(1)} nm</span>
+              </div>
+
+              {/* Center line marker */}
+              <div className="absolute top-0 bottom-0 left-1/2 w-px bg-gray-600 opacity-30"></div>
+
+              {/* Original spectral line (fading out) */}
+              <div 
+                className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 transition-opacity duration-500"
+                style={{ 
+                  opacity: 1 - (animationProgress / 100),
+                  width: '4px',
+                  height: '60%',
+                  background: `linear-gradient(to bottom, transparent, ${atoms[selectedAtom].color}, transparent)`,
+                  boxShadow: `0 0 20px ${atoms[selectedAtom].color}`
+                }}
+              />
+
+              {/* Split components */}
+              {animationProgress > 0 && (
+                <>
+                  {/* σ- component (left, circular polarization) */}
+                  <div className="absolute top-1/2 left-1/2 transform -translate-y-1/2 transition-all duration-300"
+                    style={{
+                      transform: `translate(${-splitting - 2}px, -50%)`,
+                      opacity: animationProgress / 100,
+                      width: '6px',
+                      height: '70%',
+                      background: `linear-gradient(to bottom, transparent, #FF4444, transparent)`,
+                      boxShadow: '0 0 25px #FF4444'
+                    }}>
+                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 text-xs whitespace-nowrap bg-slate-800 px-2 py-1 rounded">
+                      σ⁻
+                    </div>
+                  </div>
+
+                  {/* π component (center, linear polarization) */}
+                  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 transition-all duration-300"
+                    style={{
+                      opacity: animationProgress / 100,
+                      width: '6px',
+                      height: '70%',
+                      background: `linear-gradient(to bottom, transparent, ${atoms[selectedAtom].color}, transparent)`,
+                      boxShadow: `0 0 25px ${atoms[selectedAtom].color}`
+                    }}>
+                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 text-xs whitespace-nowrap bg-slate-800 px-2 py-1 rounded">
+                      π
+                    </div>
+                  </div>
+
+                  {/* σ+ component (right, circular polarization) */}
+                  <div className="absolute top-1/2 left-1/2 transform -translate-y-1/2 transition-all duration-300"
+                    style={{
+                      transform: `translate(${splitting + 2}px, -50%)`,
+                      opacity: animationProgress / 100,
+                      width: '6px',
+                      height: '70%',
+                      background: `linear-gradient(to bottom, transparent, #4444FF, transparent)`,
+                      boxShadow: '0 0 25px #4444FF'
+                    }}>
+                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 text-xs whitespace-nowrap bg-slate-800 px-2 py-1 rounded">
+                      σ⁺
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Energy level diagram indicator */}
+              <div className="absolute bottom-4 left-4 right-4 text-xs text-gray-400">
+                <div className="flex justify-between items-center">
+                  <span>Splitting Distance: {(splitting / 10).toFixed(2)} Å</span>
+                  <span>ΔE = μ_B × B × g × Δm</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Energy Level Diagram */}
+            <div className="mt-6 bg-slate-900 rounded-lg p-4 border border-slate-600">
+              <h3 className="text-sm font-semibold mb-3">Energy Level Diagram</h3>
+              <div className="relative h-48">
+                {/* Upper level */}
+                <div className="absolute top-4 left-0 right-0">
+                  <div className="flex justify-center items-center gap-4">
+                    {animationProgress > 0 && (
+                      <>
+                        <div style={{ marginLeft: `${-splitting}px` }} className="transition-all duration-300">
+                          <div className="w-24 h-0.5 bg-red-400"></div>
+                          <div className="text-xs text-center mt-1">m = +1</div>
+                        </div>
+                        <div>
+                          <div className="w-24 h-0.5 bg-yellow-400"></div>
+                          <div className="text-xs text-center mt-1">m = 0</div>
+                        </div>
+                        <div style={{ marginLeft: `${splitting}px` }} className="transition-all duration-300">
+                          <div className="w-24 h-0.5 bg-blue-400"></div>
+                          <div className="text-xs text-center mt-1">m = -1</div>
+                        </div>
+                      </>
+                    )}
+                    {animationProgress === 0 && (
+                      <div>
+                        <div className="w-32 h-0.5 bg-gray-400"></div>
+                        <div className="text-xs text-center mt-1">Excited State</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Transition arrows */}
+                {animationProgress > 0 && (
+                  <div className="absolute top-16 left-0 right-0 flex justify-center gap-4">
+                    <div className="flex flex-col items-center" style={{ marginLeft: `${-splitting}px` }}>
+                      <div className="w-px h-20 bg-red-400 opacity-50"></div>
+                    </div>
+                    <div className="flex flex-col items-center">
+                      <div className="w-px h-20 bg-yellow-400 opacity-50"></div>
+                    </div>
+                    <div className="flex flex-col items-center" style={{ marginLeft: `${splitting}px` }}>
+                      <div className="w-px h-20 bg-blue-400 opacity-50"></div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Lower level */}
+                <div className="absolute bottom-4 left-0 right-0">
+                  <div className="flex justify-center">
+                    <div>
+                      <div className="w-32 h-0.5 bg-gray-400"></div>
+                      <div className="text-xs text-center mt-1">Ground State</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Control Panel */}
+          <div className="space-y-6">
+            {/* Atom Selection */}
+            <div className="bg-slate-800 rounded-xl p-6 shadow-2xl border border-slate-700">
+              <h3 className="text-lg font-semibold mb-4">Atom Selection</h3>
+              <select 
+                value={selectedAtom}
+                onChange={(e) => setSelectedAtom(e.target.value)}
+                className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {Object.entries(atoms).map(([key, atom]) => (
+                  <option key={key} value={key}>{atom.name}</option>
+                ))}
+              </select>
+              <div className="mt-3 text-sm text-gray-300">
+                <div>Wavelength: {atoms[selectedAtom].baseWavelength} nm</div>
+                <div>Landé g-factor: {atoms[selectedAtom].gFactor}</div>
+              </div>
+            </div>
+
+            {/* Magnetic Field Control */}
+            <div className="bg-slate-800 rounded-xl p-6 shadow-2xl border border-slate-700">
+              <h3 className="text-lg font-semibold mb-4">Magnetic Field Strength</h3>
+              <div className="space-y-4">
+                <div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="5"
+                    step="0.1"
+                    value={magneticField}
+                    onChange={(e) => setMagneticField(parseFloat(e.target.value))}
+                    className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                  />
+                  <div className="flex justify-between text-xs text-gray-400 mt-2">
+                    <span>0 T</span>
+                    <span className="text-lg font-bold text-blue-400">{magneticField.toFixed(1)} T</span>
+                    <span>5 T</span>
+                  </div>
+                </div>
+
+                {/* Animation Controls */}
+                <div className="flex gap-2">
+                  <button
+                    onClick={handlePlay}
+                    disabled={isPlaying}
+                    className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-slate-600 disabled:cursor-not-allowed px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Play size={16} />
+                    Play
+                  </button>
+                  <button
+                    onClick={handlePause}
+                    disabled={!isPlaying}
+                    className="flex-1 bg-yellow-600 hover:bg-yellow-700 disabled:bg-slate-600 disabled:cursor-not-allowed px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Pause size={16} />
+                    Pause
+                  </button>
+                  <button
+                    onClick={handleReset}
+                    className="flex-1 bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <RotateCcw size={16} />
+                    Reset
+                  </button>
+                </div>
+
+                {/* Progress indicator */}
+                <div className="mt-4">
+                  <div className="flex justify-between text-xs text-gray-400 mb-1">
+                    <span>Animation Progress</span>
+                    <span>{animationProgress}%</span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-300"
+                      style={{ width: `${animationProgress}%` }}
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Physics Information */}
+            <div className="bg-slate-800 rounded-xl p-6 shadow-2xl border border-slate-700">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold">Physics</h3>
+                <button onClick={() => setShowInfo(!showInfo)} className="text-blue-400 hover:text-blue-300">
+                  <Info size={20} />
+                </button>
+              </div>
+              {showInfo && (
+                <div className="space-y-3 text-sm text-gray-300">
+                  <div>
+                    <div className="font-semibold text-white mb-1">Zeeman Effect</div>
+                    <p className="text-xs leading-relaxed">
+                      When atoms are placed in a magnetic field, spectral lines split into multiple components due to the interaction between the magnetic field and the magnetic moment of electrons.
+                    </p>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white mb-1">Energy Splitting</div>
+                    <p className="text-xs leading-relaxed">
+                      ΔE = μ_B × B × g × Δm_j
+                    </p>
+                    <p className="text-xs text-gray-400 mt-1">
+                      μ_B: Bohr magneton<br/>
+                      B: Magnetic field<br/>
+                      g: Landé g-factor<br/>
+                      Δm_j: Change in magnetic quantum number
+                    </p>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white mb-1">Polarization</div>
+                    <p className="text-xs leading-relaxed">
+                      <span className="text-red-400">σ⁻</span>: Left circular (Δm = -1)<br/>
+                      <span className="text-yellow-400">π</span>: Linear (Δm = 0)<br/>
+                      <span className="text-blue-400">σ⁺</span>: Right circular (Δm = +1)
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-8 text-center text-gray-400 text-sm">
+          <p>Final Year Project: Zeeman Effect Simulator</p>
+          <p className="mt-1">An Interactive Study of Magnetic Field Effects on Atomic Spectra</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ZeemanSimulator;
